@@ -1,0 +1,7 @@
+Study,Arm,Description,Intervention
+"The ""Study ID"" as (or to be) entered in RevMan. Mandatory.",The name of the arm. Mandatory.,Arm description. Optional.,Intervention administered in the arm. Intervention must already have been created in RevMan. Optional.
+Author 2022a,Control,Inhaled corticosteroids.,Corticosteroids
+Author 2022a,Experimental,Combination inhalers.,Combination
+Author 1999,Placebo,Placebo inhaler.,Placebo
+Author 1999,Corticosteroids,Inhaled corticosteroids.,Corticosteroids
+Author 1999,Combination,Combination inhalers.,Combination

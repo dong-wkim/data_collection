@@ -1,1 +1,144 @@
-# Data Collection
+---
+title: Data Collection
+---
+
+
+Template repository for data collection in systematic reviews and meta-analyses.
+
+
+<a href="../systematic_review/README.md"><img src="https://img.shields.io/badge/1-Systematic_Review-black?style=for-the-badge"/></a>
+<a href="../data_collection/README.md"><img src="https://img.shields.io/badge/2-Data_Collection-black?style=for-the-badge" /></a>
+<a href="../meta-analysis/README.md"><img src="https://img.shields.io/badge/3-Meta_Analysis-black?style=for-the-badge" /></a>
+<a href="../manuscript/README.md"><img src="https://img.shields.io/badge/4-Manuscript-black?style=for-the-badge" /></a>
+
+
+- [Data extraction](#data-extraction)
+
+  Extraction of the sample size, mean and standard deviation for continuous data, and sample size and number of events for dichotomous (binary) data. If mean and/or standard deviation is not reported in the study, extract the median and the range (minimum and maximum) or interquartile range (difference between the third quartile and the first quartile). This is called the five number summary, which, along with the sample size, can estimate the mean and standard deviation using `conv.fivenum()` in R (or named functions in custom Google Sheets spreadsheet).
+  
+- [Data transformation](#data-transformation)
+- [Data preparation](#data-preparation)
+
+```python
+import os
+from pathlib import Path
+import pandas as pd
+
+directory = Path("./.templates")
+extension = ".csv"
+ext = f"*{extension}"
+
+files = [file.name for file in directory.rglob(ext) if file.is_file()]
+print(files)
+
+for x in files:
+    df = pd.read_csv(f"{directory}/{x}")
+    filename = x.replace(extension, "")
+    print(filename)
+    globals()[filename] = df
+```
+
+## Data extraction
+
+```python
+
+```
+
+## Data transformation
+
+```python
+
+```
+
+## Data preparation
+
+```python
+import pandas as pd
+
+datasets = ["extracted", "reformatted", "sheets_for_analysis"]
+
+# import datasets as data frames
+dfs = []
+for dataset in datasets:
+    data = pd.read_csv(f"./data/{dataset}.csv", encoding = "utf-8", index_col = False)
+    globals()[dataset] = data
+    dfs.append(data)
+
+dataframes = dict(zip(datasets, dfs))
+
+# split up dataframes by outcome:
+```
+
+```python
+outcomes = ["ikdc_subjective", "lysholm", "tegner", "instrumented_laxity"]
+
+for dataset, df in dataframes.items():
+    for outcome in outcomes:
+        dat = df[df["outcome"] == outcome]
+        dat.to_csv(f"../data_collection/data/{dataset}/outcomes/{outcome}.csv", encoding = "utf-8", index = False)
+        dat.to_csv(f"./data/outcomes/{outcome}.csv", encoding = "utf-8", index = False)
+        var = f"{dataset}_{outcome}"
+        globals()[var] = dat
+```
+
+```python
+dichotomous = ["pivot_shift_1", "pivot_shift_2", "lachman_1", "lachman_2", "graft_failure"]
+
+df = sheets_for_analysis.copy()
+
+for outcome in dichotomous:
+    dat = df[df["outcome"] == outcome]
+    dat["ai"] = dat["y1i"] 
+    dat["bi"] = dat["n1i"] - dat["y1i"] 
+    dat["ci"] = dat["y2i"] 
+    dat["di"] = dat["n2i"] - dat["y2i"]
+    
+    dat.to_csv(f"../data_collection/data/{dataset}/outcomes/{outcome}.csv", encoding = "utf-8", index = False)
+    dat.to_csv(f"./data/outcomes/{outcome}.csv", encoding = "utf-8", index = False)
+    var = f"{dataset}_{outcome}"
+    globals()[var] = dat
+```
+
+```python
+def _list(input):
+    import re
+    output = re.sub(r"[\n\s]*(.*?),", '"\\1",\n', input)
+    output = f"[{output}]"
+    print(output)
+
+_list("ai, bi, ci, di, n1i, n2i, x1i, x2i, t1i, t2i, m1i, m2i, sd1i, sd2i, xi, mi, ri, ti, fi, pi, sdi, r2i, mini, maxi, ni, yi, vi, sei,")
+```
+
+```python
+table = ["id", "study", 
+         "outcome", "type",
+         "subgroup", "treat1", "treat2",
+         "ni", "male", "female",
+         "TE", "seTE", 
+
+"n1i", # sample size of subgroup 1
+"n2i", # sample size of subgroup 2
+"x1i", # number of events of subgroup 1
+"x2i", # number of events of subgroup 2
+"t1i", # 
+"t2i", # 
+"m1i", # mean of subgroup 1
+"m2i", # mean of subgroup 2
+"sd1i", # standard deviation of subgroup 2
+"sd2i", # standard deviation of subgroup 2
+"xi", # event
+"mi", # mean
+"ri", 
+"ti",
+"fi",
+"pi",
+"sdi",
+"r2i",
+"mini",
+"maxi",
+"ni",
+"yi",
+"vi",
+"sei",
+]
+```
