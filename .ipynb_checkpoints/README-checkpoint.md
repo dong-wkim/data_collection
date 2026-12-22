@@ -45,6 +45,77 @@ for x in files:
 ## Data extraction
 
 ```python
+%load_ext rpy2.ipython
+```
+
+```python
+extracted.columns
+```
+
+```R
+#?conv.fivenum()
+```
+
+```python
+dichotomous = ["pivot_shift_1", "pivot_shift_2", "lachman_1", "lachman_2", "graft_failure"]
+dfs = []
+for outcome in dichotomous:
+    df = pd.read_csv(f"./data/extracted/outcomes/{outcome}.csv", encoding = "utf-8", index_col = False)
+    dfs.append(df)
+
+data = pd.concat(dfs)
+data.to_csv("./data/extracted/data_type/dichotomous.csv", encoding = "utf-8", index = False)
+
+```
+
+```R
+library(readr)
+data <- read.csv("./data/extracted/data_type/continuous.csv")
+data <- conv.fivenum(data, 
+                     #include,
+                     min = min, q1 = q1, median = median, q3 = q3, max = max, n = ni, 
+                     method = "default", dist = "norm", transf = TRUE, test = TRUE,
+                     var.names = c("mie","sdie"), append = TRUE, replace = "ifna"
+)
+
+print(data)
+write.csv(data, "./data/
+```
+
+```python
+
+```
+
+```python
+escalc(measure, ai, bi, ci, di, n1i, n2i, x1i, x2i, t1i, t2i,
+       m1i, m2i, sd1i, sd2i, xi, mi, ri, ti, fi, pi,
+       sdi, r2i, mini, maxi, ni, yi, vi, sei,
+       data, slab, flip, subset, include,
+       add=1/2, to="only0", drop00=FALSE,
+       vtype="LS", correct=TRUE, cutoff,
+       var.names=c("yi","vi"), add.measure=FALSE,
+       append=TRUE, replace=TRUE, digits
+)
+```
+
+```python
+import pandas as pd
+
+datasets = ["extracted", "reformatted", "sheets_for_analysis"]
+
+# import datasets as data frames
+dfs = []
+for dataset in datasets:
+    data = pd.read_csv(f"./data/{dataset}/{dataset}.csv", encoding = "utf-8", index_col = False)
+    globals()[dataset] = data
+    dfs.append(data)
+
+dataframes = dict(zip(datasets, dfs))
+
+# split up dataframes by outcome:
+```
+
+```python
 
 ```
 
@@ -55,23 +126,6 @@ for x in files:
 ```
 
 ## Data preparation
-
-```python
-import pandas as pd
-
-datasets = ["extracted", "reformatted", "sheets_for_analysis"]
-
-# import datasets as data frames
-dfs = []
-for dataset in datasets:
-    data = pd.read_csv(f"./data/{dataset}.csv", encoding = "utf-8", index_col = False)
-    globals()[dataset] = data
-    dfs.append(data)
-
-dataframes = dict(zip(datasets, dfs))
-
-# split up dataframes by outcome:
-```
 
 ```python
 outcomes = ["ikdc_subjective", "lysholm", "tegner", "instrumented_laxity"]
