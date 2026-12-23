@@ -23,55 +23,136 @@ Template repository for data collection in systematic reviews and meta-analyses.
 - [Data transformation](#data-transformation)
 - [Data preparation](#data-preparation)
 
-```python
-import os
-from pathlib import Path
-import pandas as pd
-
-directory = Path("./.templates")
-extension = ".csv"
-ext = f"*{extension}"
-
-files = [file.name for file in directory.rglob(ext) if file.is_file()]
-print(files)
-
-for x in files:
-    df = pd.read_csv(f"{directory}/{x}")
-    filename = x.replace(extension, "")
-    print(filename)
-    globals()[filename] = df
-```
 
 ## Data extraction
 
 ```python
-%load_ext rpy2.ipython
+import_data("./.templates", ".csv")
+```
+
+(1) contrast two independent (either experimentally created or naturally occurring) groups.  
+(2) describe the direction and strength of the association between two variables.  
+(3) summarize some characteristic or attribute of individual groups.  
+(4) quantify change within a single group or the difference between two matched/paired samples.  
+
+(a) a quantitative variable (e.g., amount of depression as assessed by a rating scale).  
+(b) a dichotomous (binary) variable (e.g., remission versus no remission).   
+(c) a count of events per time unit (e.g., number of migraines per year).  
+(d) a mix of the types above.  
+
+```python
+files = list_files("./data/extracted", ".csv")
+```
+
+```python
+dfs = import_data("./data/extracted", ".csv")
+```
+
+```python
+dfs = { # data frames imported by import_data custom function:
+    "extracted": extracted,
+    
+    # split by data type:
+    "continuous": continuous,
+    "dichotomous": dichotomous,
+    
+    # split by outcome:
+    "lysholm": lysholm,
+    "tegner": tegner,
+    "graft_failure": graft_failure,
+    "lachman_1": lachman_1,
+    "instrumented_laxity": instrumented_laxity,
+    "pivot_shift_1": pivot_shift_1,
+    "lachman_2": lachman_2,
+    "pivot_shift_2": pivot_shift_2,
+    "ikdc_subjective": ikdc_subjective
+}
 ```
 
 ```python
 extracted.columns
 ```
 
-```R
-#?conv.fivenum()
+```python
+outcomes = extracted["outcome"].unique()
+
+dfs = []
+for outcome in outcomes:
+    data = extracted[extracted["outcome"] == outcome]
+    df = data[["id", "study", "subgroup", "outcome", "data_type", 
+               "ni", "yi", "sdi", 
+               "min", "q1", "median", "q3", "max", 
+               "total", "male", "female", 
+               "months", "years", "term"
+              ]
+        ].copy()
+    
+    df["group"] = df.groupby(["id"]).cumcount() + 1
+    
+    wide = (df.pivot(index = ["id", "study", "outcome"],
+                   columns = "group",
+                   values = ["subgroup", "ni", "yi", "sdi"]
+                  )
+       )
+    
+    wide.columns = [
+        f"{variable}{group}"
+        for variable, group in wide.columns
+    ]
+    
+    wide = wide.reset_index()
+    dfs.append(wide)
+
+reformatted = pd.concat(dfs)
 ```
 
 ```python
-dichotomous = ["pivot_shift_1", "pivot_shift_2", "lachman_1", "lachman_2", "graft_failure"]
-dfs = []
+reformatted.to_csv("./data/reformatted/reformatted.csv", encoding = "utf-8", index = False)
+```
 
-for outcome in dichotomous:
-    df = pd.read_csv(f"./data/extracted/outcomes/{outcome}.csv", encoding = "utf-8", index_col = False)
-    dfs.append(df)
-
-data = pd.concat(dfs)
-data.to_csv("./data/extracted/data_type/dichotomous.csv", encoding = "utf-8", index = False)
+```python
 
 ```
 
+## Data transformation
+
+<!-- #region -->
+```R
+
+conv.fivenum(min, q1, median, q3, max, n, 
+             data, include,
+             method="default", 
+             dist="norm", 
+             transf=TRUE, 
+             test=TRUE,
+             var.names=c("mean","sd"), 
+             append=TRUE, replace="ifna"
+             )
+
+```
+<!-- #endregion -->
+
+<!-- #region -->
+```R
+escalc(measure, ai, bi, ci, di, 
+       n1i, n2i, 
+       x1i, x2i, 
+       t1i, t2i, 
+       m1i, m2i, 
+       sd1i, sd2i, 
+       xi, mi, ri, ti, fi, pi, sdi, r2i, mini, maxi, 
+       ni, yi, vi, sei,
+       data, slab, flip, subset, include,
+       add=1/2, to="only0", drop00=FALSE,
+       vtype="LS", correct=TRUE, cutoff,
+       var.names=c("yi","vi"), add.measure=FALSE,
+       append=TRUE, replace=TRUE, digits, ...)
+```
+<!-- #endregion -->
+
 ```R
 library(readr)
-data <- read.csv("./data/extracted/data_type/continuous.csv")
+data <- read.csv("./data//data_type/continuous.csv")
 data <- conv.fivenum(data, 
                      #include,
                      min = min, q1 = q1, median = median, q3 = q3, max = max, n = ni, 
@@ -93,7 +174,7 @@ from IPython.display import display, Markdown
 display(Markdown(table))
 ```
 
-```python
+```
 escalc(measure, ai, bi, ci, di, n1i, n2i, x1i, x2i, t1i, t2i,
        m1i, m2i, sd1i, sd2i, xi, mi, ri, ti, fi, pi,
        sdi, r2i, mini, maxi, ni, yi, vi, sei,
@@ -121,12 +202,6 @@ dataframes = dict(zip(datasets, dfs))
 
 # split up dataframes by outcome:
 ```
-
-```python
-
-```
-
-## Data transformation
 
 ```python
 
@@ -180,7 +255,6 @@ table = ["id", "study",
          "subgroup", "treat1", "treat2",
          "ni", "male", "female",
          "TE", "seTE", 
-
 "n1i", # sample size of subgroup 1
 "n2i", # sample size of subgroup 2
 "x1i", # number of events of subgroup 1
@@ -206,4 +280,8 @@ table = ["id", "study",
 "vi",
 "sei",
 ]
+```
+
+```python
+
 ```

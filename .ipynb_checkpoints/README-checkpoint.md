@@ -24,22 +24,77 @@ Template repository for data collection in systematic reviews and meta-analyses.
 - [Data preparation](#data-preparation)
 
 ```python
-import os
-from pathlib import Path
+save_script("data")
+
+```
+
+```python
+%%writefile {ipython_dir/"00.py"}
+
 import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import ipywidgets as widgets
 
-directory = Path("./.templates")
-extension = ".csv"
-ext = f"*{extension}"
+import sys
+import os
+import re
+from pathlib import Path
+from IPython import get_ipython
 
-files = [file.name for file in directory.rglob(ext) if file.is_file()]
-print(files)
+home_dir = Path.home()
+ipython_dir = home_dir / ".ipython/profile_default/startup"
+github_dir = home_dir / "Google Drive/Shared drives/github/dong-wkim"
+python_dir = github_dir / "python"
+src_dir = python_dir / "src"
 
-for x in files:
-    df = pd.read_csv(f"{directory}/{x}")
-    filename = x.replace(extension, "")
-    print(filename)
-    globals()[filename] = df
+sys.path.insert(0, str(src_dir))
+
+def save_script(filename):
+    filepath = src_dir / filename
+    return get_ipython().run_cell_magic(
+        "writefile", 
+        str(filepath),
+        ""
+    )
+
+get_ipython().run_line_magic("load_ext", "rpy2.ipython")
+```
+
+```python
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+from pathlib import Path
+from IPython import get_ipython
+import ipywidgets as widgets
+```
+
+```python
+def data(directory, extension = ""):
+    import os
+    from pathlib import Path
+    import pandas as pd
+    
+    directory = Path(f"./{directory}")
+    extension = f"{extension}"
+    ext = f"*{extension}"
+    
+    files = [file for file in directory.rglob(ext) if file.is_file()]
+    
+    dfs = []
+    for file in files:
+        df = pd.read_csv(file, encoding = "utf-8", index_col = False)
+        filename = file.stem
+        print(file)
+        globals()[filename] = df
+        dfs.append(df)
+
+    return dfs
+```
+
+```python
+dfs = data("./data/extracted", ".csv")
 ```
 
 ## Data extraction
@@ -59,6 +114,7 @@ extracted.columns
 ```python
 dichotomous = ["pivot_shift_1", "pivot_shift_2", "lachman_1", "lachman_2", "graft_failure"]
 dfs = []
+
 for outcome in dichotomous:
     df = pd.read_csv(f"./data/extracted/outcomes/{outcome}.csv", encoding = "utf-8", index_col = False)
     dfs.append(df)
@@ -78,15 +134,23 @@ data <- conv.fivenum(data,
                      var.names = c("mie","sdie"), append = TRUE, replace = "ifna"
 )
 
-print(data)
-write.csv(data, "./data/
+write.csv(data, "./data/extracted/data_type/continuous.csv")
 ```
 
 ```python
-
+extracted = pd.read_csv("./data/extracted/data_type/continuous.csv", encoding = "utf-8", index_col = False)
+#extracted = extracted.drop(columns = ["Unnamed: 0", "X.1", "X", "Unnamed..0"])
+#extracted = extracted.fillna("")
+extracted.to_csv("./data/extracted/data_type/continuous.csv", encoding = "utf-8", index = False)
+table = extracted.to_markdown()
+table = table.replace("nan", "")
+from IPython.display import display, Markdown
+display(Markdown(table))
 ```
 
-```python
+```R
+library(metafor)
+
 escalc(measure, ai, bi, ci, di, n1i, n2i, x1i, x2i, t1i, t2i,
        m1i, m2i, sd1i, sd2i, xi, mi, ri, ti, fi, pi,
        sdi, r2i, mini, maxi, ni, yi, vi, sei,
