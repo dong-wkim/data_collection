@@ -23,6 +23,18 @@ Template repository for data collection in systematic reviews and meta-analyses.
 - [Data transformation](#data-transformation)
 - [Data preparation](#data-preparation)
 
+```python
+datasets = ["extracted", "reformatted", "sheets_for_analysis"]
+for dataset in datasets:
+    import pandas as pd
+    df = pd.read_csv(f"./data/{dataset}/{dataset}.csv", encoding = "utf-8", index_col = False)
+    globals()[dataset] = df
+
+```
+
+```python
+extracted.head()
+```
 
 ## Data extraction
 
@@ -76,7 +88,9 @@ extracted.columns
 ```python
 outcomes = extracted["outcome"].unique()
 
-dfs = []
+arm_dfs = []
+contrast_dfs = []
+
 for outcome in outcomes:
     data = extracted[extracted["outcome"] == outcome]
     df = data[["id", "study", "subgroup", "outcome", "data_type", 
@@ -86,6 +100,8 @@ for outcome in outcomes:
                "months", "years", "term"
               ]
         ].copy()
+
+    arm_dfs.append(df)
     
     df["group"] = df.groupby(["id"]).cumcount() + 1
     
@@ -101,13 +117,15 @@ for outcome in outcomes:
     ]
     
     wide = wide.reset_index()
-    dfs.append(wide)
+    contrast_dfs.append(wide)
 
-reformatted = pd.concat(dfs)
+extracted = pd.concat(arm_dfs)
+reformatted = pd.concat(contrast_dfs)
 ```
 
 ```python
-reformatted.to_csv("./data/reformatted/reformatted.csv", encoding = "utf-8", index = False)
+extracted.to_csv("./data/extracted.csv", encoding = "utf-8", index = False)
+reformatted.to_csv("./data/reformatted.csv", encoding = "utf-8", index = False)
 ```
 
 ```python
